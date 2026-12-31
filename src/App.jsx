@@ -10,6 +10,7 @@ import { Reports } from './views/Reports';
 import { supabase, supabaseConfigured } from './lib/supabase';
 import {
   deleteMonthlyBudget,
+  deleteMonthlyTransactionFromOccurrence,
   deleteTransactionRecord,
   loadBudget,
   loadMonthlyBudget,
@@ -246,14 +247,19 @@ export default function App() {
     setModal(true);
   };
 
-  const removeTransaction = async (id, recurring) => {
+  const removeTransaction = async (id, recurring, occurrenceDate) => {
     const message = recurring
-      ? 'Delete this recurring transaction and all future occurrences?'
+      ? 'Delete this occurrence and all future occurrences? Past transactions will be kept.'
       : 'Delete this transaction? This cannot be undone.';
     if (window.confirm(message)) {
       try {
-        await deleteTransactionRecord(id, user.id);
-        setTransactions(current => current.filter(transaction => transaction.id !== id));
+        if (recurring) {
+          await deleteMonthlyTransactionFromOccurrence(id, occurrenceDate);
+          window.location.reload();
+        } else {
+          await deleteTransactionRecord(id, user.id);
+          setTransactions(current => current.filter(transaction => transaction.id !== id));
+        }
         setError('');
       } catch (deleteError) {
         setError(`Could not delete the transaction: ${deleteError.message}`);

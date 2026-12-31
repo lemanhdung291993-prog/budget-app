@@ -234,7 +234,11 @@ export function DashboardView({
                       <button
                         title="Delete transaction"
                         className="delete"
-                        onClick={() => onDeleteTransaction(transaction.occurrenceId, transaction.recurrence === 'monthly')}
+                        onClick={() => onDeleteTransaction(
+                          transaction.occurrenceId,
+                          transaction.recurrence === 'monthly',
+                          transaction.date,
+                        )}
                       >
                         <Trash2 size={15} />
                       </button>

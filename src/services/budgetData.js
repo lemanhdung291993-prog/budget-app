@@ -160,6 +160,14 @@ export async function deleteTransactionRecord(id, userId) {
   if (error) throw error;
 }
 
+export async function deleteMonthlyTransactionFromOccurrence(transactionId, occurrenceDate) {
+  const { error } = await supabase.rpc('delete_monthly_transaction_from_occurrence', {
+    p_transaction_id: String(transactionId),
+    p_occurrence_date: occurrenceDate,
+  });
+  if (error) throw error;
+}
+
 export async function saveNames(table, previousNames, nextNames, userId) {
   const { error: upsertError } = await supabase
     .from(table)
