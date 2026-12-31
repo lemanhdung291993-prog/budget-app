@@ -17,6 +17,7 @@ import {
   saveMonthlyBudget,
   saveNames,
   saveTransactionRecord,
+  splitRecurringTransaction,
 } from './services/budgetData';
 
 const createForm = (month, categories, accounts) => ({
@@ -58,6 +59,7 @@ export default function App() {
   const [budgetError, setBudgetError] = useState('');
   const [modal, setModal] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [editingOccurrenceDate, setEditingOccurrenceDate] = useState(null);
   const [manage, setManage] = useState(null);
   const [active, setActive] = useState('Overview');
   const [filter, setFilter] = useState('');
@@ -152,7 +154,6 @@ export default function App() {
         ...transaction,
         date: occurrenceDate(transaction.date, month),
         occurrenceId: transaction.id,
-        recurrenceStartDate: transaction.date,
         isRecurringOccurrence: true,
       }];
     }
@@ -199,13 +200,18 @@ export default function App() {
       icon: form.type === 'income' ? '✦' : '●',
     };
     try {
-      const savedTransaction = await saveTransactionRecord(transaction, user.id);
-      setTransactions(current => editingId
-        ? current.map(item => item.id === editingId ? savedTransaction : item)
-        : [savedTransaction, ...current]);
+      if (editingOccurrenceDate && editingId) {
+        await splitRecurringTransaction(editingId, editingOccurrenceDate, transaction);
+      } else {
+        const savedTransaction = await saveTransactionRecord(transaction, user.id);
+        setTransactions(current => editingId
+          ? current.map(item => item.id === editingId ? savedTransaction : item)
+          : [savedTransaction, ...current]);
+      }
       setError('');
       setModal(false);
       setEditingId(null);
+      setEditingOccurrenceDate(null);
       window.location.reload();
     } catch (saveError) {
       setError(`Could not save the transaction: ${saveError.message}`);
@@ -214,6 +220,7 @@ export default function App() {
 
   const startNewTransaction = () => {
     setEditingId(null);
+    setEditingOccurrenceDate(null);
     setForm({
       ...createForm(month, categories, accounts),
       date: getCurrentDate(),
@@ -224,6 +231,7 @@ export default function App() {
 
   const startEditTransaction = transaction => {
     setEditingId(transaction.occurrenceId);
+    setEditingOccurrenceDate(transaction.isRecurringOccurrence ? transaction.date : null);
     setForm({
       title: transaction.title,
       amount: Math.abs(transaction.amount),
@@ -231,7 +239,7 @@ export default function App() {
       account: transaction.account,
       note: transaction.note || '',
       type: transaction.amount > 0 ? 'income' : 'expense',
-      date: transaction.recurrenceStartDate || transaction.date,
+      date: transaction.date,
       time: transaction.time || '',
       recurrence: transaction.recurrence || 'none',
     });

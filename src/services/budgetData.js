@@ -132,6 +132,25 @@ export async function saveTransactionRecord(transaction, userId) {
   return transactionFromRow(data);
 }
 
+export async function splitRecurringTransaction(transactionId, occurrenceDate, transaction) {
+  const { error } = await supabase.rpc('split_monthly_transaction', {
+    p_transaction_id: String(transactionId),
+    p_occurrence_date: occurrenceDate,
+    p_transaction: {
+      title: transaction.title,
+      amount: transaction.amount,
+      category: transaction.category,
+      account: transaction.account,
+      note: transaction.note || '',
+      date: transaction.date,
+      time: transaction.time || null,
+      recurrence: transaction.recurrence || 'none',
+      icon: transaction.icon || '●',
+    },
+  });
+  if (error) throw error;
+}
+
 export async function deleteTransactionRecord(id, userId) {
   const { error } = await supabase
     .from('transactions')
