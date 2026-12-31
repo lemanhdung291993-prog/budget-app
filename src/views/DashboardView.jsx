@@ -50,12 +50,26 @@ export function DashboardView({
   const topCategories = Object.entries(categoryTotals)
     .sort((first, second) => second[1] - first[1]);
   const maxCategorySpend = topCategories[0]?.[1] || 1;
+  const recurringTotals = categoryTransactions.reduce((totals, transaction) => {
+    if (transaction.recurrence !== 'monthly') return totals;
+    if (transaction.amount < 0) {
+      totals.expenses += Math.abs(transaction.amount);
+    } else {
+      totals.income += transaction.amount;
+    }
+    return totals;
+  }, { expenses: 0, income: 0 });
   const transactionsByDay = transactions.reduce((groups, transaction) => {
     const currentDay = groups[groups.length - 1];
     if (currentDay?.date === transaction.date) {
       currentDay.transactions.push(transaction);
+      if (transaction.amount < 0) currentDay.spending += Math.abs(transaction.amount);
     } else {
-      groups.push({ date: transaction.date, transactions: [transaction] });
+      groups.push({
+        date: transaction.date,
+        transactions: [transaction],
+        spending: transaction.amount < 0 ? Math.abs(transaction.amount) : 0,
+      });
     }
     return groups;
   }, []);
@@ -200,7 +214,15 @@ export function DashboardView({
       <section className={`lower-grid${transactionsOnly ? ' transactions-only' : ''}`}>
         <div className="panel transactions">
           <div className="panel-head">
-            <div><h3>Transactions</h3><p>{transactions.length} transaction{transactions.length !== 1 ? 's' : ''} in {monthLabel}</p></div>
+            <div>
+              <h3>Transactions</h3>
+              <p>{transactions.length} transaction{transactions.length !== 1 ? 's' : ''} in {monthLabel}</p>
+              <div className="recurring-totals">
+                <b>Recurring this month</b>
+                <span>Expenses −${recurringTotals.expenses.toFixed(2)}</span>
+                <span>Income +${recurringTotals.income.toFixed(2)}</span>
+              </div>
+            </div>
             <button className="add-btn transaction-add-btn" onClick={onAddTransaction}>
               <Plus size={17} /><span>Add transaction</span>
             </button>
@@ -217,7 +239,7 @@ export function DashboardView({
                   month: 'long',
                   day: 'numeric',
                   year: 'numeric',
-                })}</h4>
+                })}<span>Spent ${day.spending.toFixed(2)}</span></h4>
                 {day.transactions.map(transaction => (
                   <div className="tx" key={`${transaction.occurrenceId}-${transaction.date}`}>
                     <span className="tx-icon">{renderCategoryIcon(transaction.category, categoryIcons)}</span>
